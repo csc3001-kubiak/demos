@@ -29,20 +29,23 @@ async function eat(
   chopsticks: Uint8Array,
   postMessage: (msg: string) => void
 ) {
+  const locksInOrder =
+    left < right ? [left, right] : [right, left];
+
   // add delay to force deadlock
   let delay = 0;
   while (true) {
     await waitRandom(); // wait to eat
-    const gotLeft = await acquire(left, chopsticks);
-    postMessage(`Grabbed ${gotLeft}, need ${right}`);
-    // await waitRandom(delay);  // waiting here causes deadlock sooner
-    delay += MAX_WAIT / 10;
-    const gotRight = await acquire(right, chopsticks);
-    postMessage(`Eating with ${gotLeft}/${gotRight}`);
+    const first = await acquire(locksInOrder[0], chopsticks);
+    postMessage(`Grabbed ${first}, need ${locksInOrder[1]}`);
+    await waitRandom(delay);  // waiting here causes deadlock sooner
+    delay += MAX_WAIT / 5;
+    const second = await acquire(locksInOrder[1], chopsticks);
+    postMessage(`Eating with ${first}/${second}`);
     await waitRandom(); // time to eat
-    postMessage(`Releasing ${gotLeft}/${gotRight}`);
-    release(left, chopsticks);
-    release(right, chopsticks);
+    postMessage(`Releasing ${first}/${second}`);
+    release(first, chopsticks);
+    release(second, chopsticks);
   }
 }
 
